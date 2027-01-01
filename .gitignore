@@ -1,0 +1,20 @@
+# Biến môi trường (chứa mật khẩu / bí mật)
+.env
+.env.*
+
+# Dữ liệu thật / file tạm, không thuộc source code
+BE/backups/
+TaiLieu/*.docx
+TaiLieu/*.pdf
+
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Ghi chú cá nhân và dữ liệu train AI: chỉ giữ trên máy
+CLAUDE.md
+GHI_NHO_BAO_CAO.md
+de duong.md
+TaiLieu/
+AI/data/

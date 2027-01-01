@@ -1,0 +1,1508 @@
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --border: #e2e4ea;
+  --text: #1f2430;
+  --text-muted: #6b7280;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --success: #16a34a;
+  --success-bg: #f0fdf4;
+  --warning: #d97706;
+  --warning-bg: #fffbeb;
+  --sidebar-bg: #111827;
+  --sidebar-text: #cbd5e1;
+  --sidebar-active: #1f2937;
+  --row-hover-bg: #eef1f5;
+  --row-selected-bg: #d4e4ff;
+  --sidebar-width: 240px;
+  --sidebar-collapsed-width: 68px;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+a {
+  color: var(--primary);
+}
+
+/* ---------- Layout ---------- */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar dạng mini-variant: ".sidebar" (ngoài) chỉ giữ chỗ trong layout flex -
+   mặc định rộng bằng bề ngang thu gọn; ".sidebar-panel" (trong) là phần nhìn thấy được,
+   khi rê chuột vào (chưa ghim) sẽ "nổi" đè lên nội dung (position: fixed) thay vì
+   đẩy layout, để không giật nội dung mỗi lần lướt qua. Khi đã ghim thì mở rộng thật sự.
+   KHÔNG đặt align-self:flex-start ở đây - phải để ".sidebar" tự giãn theo chiều cao
+   thật của trang (mặc định flex stretch) thì ".sidebar-panel.pinned" (position:sticky)
+   mới có đủ "đường ray" để dính lại khi cuộn trang dài; nếu không nó chỉ dính được đúng
+   1 màn hình đầu rồi cuộn trôi mất (vì khi đó ".sidebar" bị co lại bằng đúng 100vh). */
+.sidebar {
+  position: relative;
+  width: var(--sidebar-collapsed-width);
+  flex-shrink: 0;
+}
+
+/* Mọi chữ ẩn/hiện theo trạng thái thu gọn dùng class này - LUÔN 1 dòng, không cho xuống
+   dòng. Thiếu dòng này thì lúc panel đang giãn bề ngang dần (chưa đủ chỗ), chữ dài sẽ bị
+   xuống dòng tạm rồi bật lại thành 1 dòng khi đủ chỗ -> nhìn như chớp giật. */
+.sidebar-text {
+  white-space: nowrap;
+  overflow: hidden;
+  /* Cho phép co lại nhỏ hơn bề rộng tự nhiên của chữ khi nằm trong hàng flex (nút ghim...) -
+     nếu không, mặc định flex item không co dưới kích thước nội dung -> chữ vẫn tự tràn ra
+     ngoài lúc panel còn hẹp, dù đã overflow:hidden. */
+  min-width: 0;
+}
+
+.sidebar-panel {
+  width: 100%;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0;
+}
+
+.sidebar-brand {
+  padding: 8px 0 16px;
+  border-bottom: 1px solid #1f2937;
+  margin-bottom: 12px;
+}
+
+/* Chiều cao CỐ ĐỊNH ở cả 2 trạng thái (thu gọn / mở rộng) -> khi hover mở ra chỉ có bề
+   ngang đổi, không có gì bị đẩy lên xuống. Đây là mấu chốt để không thấy "giật cục". */
+.sidebar-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 20px;
+}
+
+.sidebar-brand-mark {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.sidebar-brand-text {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 18px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.sidebar-brand-text small {
+  display: block;
+  font-weight: 400;
+  color: var(--sidebar-text);
+  font-size: 12px;
+  line-height: 14px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* Nút ghim/bỏ ghim - LUÔN hiện (kể cả lúc thu gọn), để không cần rê chuột mới bấm được. */
+.sidebar-pin-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 40px);
+  height: 30px;
+  margin: 10px 20px 0;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sidebar-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sidebar-pin-btn:hover {
+  background: var(--sidebar-active);
+  color: #fff;
+}
+
+.sidebar-pin-btn[aria-pressed='true'] {
+  background: var(--sidebar-active);
+  color: #fff;
+  border-color: transparent;
+}
+
+.sidebar-pin-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+  transform: rotate(40deg);
+}
+
+.sidebar-pin-icon.is-pinned {
+  transform: rotate(0deg);
+}
+
+/* Đầu mục CẤP 1 (nhóm): có đường kẻ + khoảng cách phía trên, chữ hoa nhỏ, đậm nhẹ.
+   Chiều cao cố định -> lúc thu gọn chỉ còn thấy đường kẻ phân nhóm, nhưng KHÔNG đổi
+   chiều cao khi mở rộng (nếu ép height:0 lúc thu gọn thì menu sẽ bị tụt xuống khi hover). */
+.sidebar-section {
+  height: 30px;
+  margin-top: 12px;
+  padding: 10px 20px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7c8798;
+  white-space: nowrap;
+}
+
+.sidebar-section:first-child {
+  margin-top: 0;
+  border-top: 0;
+}
+
+/* Mục CẤP 2 (link): thụt vào sâu hơn tiêu đề nhóm để thấy rõ phân cấp.
+   Màu / hover / trạng thái active giữ NGUYÊN như cũ. */
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 38px;
+  padding: 0 20px 0 32px;
+  color: var(--sidebar-text);
+  text-decoration: none;
+  font-size: 14px;
+  white-space: nowrap;
+  border-left: 3px solid transparent;
+}
+
+.sidebar-link-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Chỉ áp hiệu ứng hover trên thiết bị có chuột thật -> tránh "dính hover"
+   sau khi chạm/bấm trên điện thoại (touch giữ trạng thái :hover đến khi chạm chỗ khác). */
+@media (hover: hover) {
+  .sidebar-link:hover {
+    background: var(--sidebar-active);
+    color: #fff;
+  }
+}
+
+.sidebar-link.active {
+  background: var(--sidebar-active);
+  color: #fff;
+  border-left-color: var(--primary);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid #1f2937;
+  font-size: 13px;
+}
+
+.sidebar-avatar {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--sidebar-active);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.sidebar-user {
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sidebar-role {
+  color: var(--sidebar-text);
+  font-size: 12px;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+/* Desktop: sidebar khóa tại chỗ khi cuộn nội dung dài, thu gọn/mở rộng theo trạng thái
+   ghim/rê chuột (mobile ghi đè thành fixed drawer, luôn hiện đầy đủ - xem media query cuối file). */
+@media (min-width: 901px) {
+  .sidebar {
+    transition: width 0.22s ease-out;
+  }
+
+  .sidebar.pinned {
+    width: var(--sidebar-width);
+  }
+
+  /* Chưa ghim: panel LUÔN position:fixed (kể cả lúc thu gọn không hover) - chỉ có
+     "width" đổi khi rê chuột vào/ra. Giữ "position" không đổi suốt lúc hover là mấu chốt
+     để trình duyệt animate mượt (đổi position giữa chừng làm transition bị giật/nhảy khựng).
+     PHẢI là "fixed" (theo khung nhìn), không phải "absolute" (theo phần tử cha đang cuộn
+     theo trang) - nếu không sidebar sẽ cuộn trôi theo nội dung thay vì đứng yên. */
+  .sidebar-panel {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--sidebar-collapsed-width);
+    z-index: 45;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.28);
+    /* Chỉ animate đúng 1 thuộc tính (width), đường cong "ease-out" dựng sẵn của trình duyệt
+       (KHÔNG dùng cubic-bezier tự chế + contain:layout nữa - tổ hợp đó gây phình 1 khung hình
+       lúc thu lại, kiểu "nhá layer" khi trình duyệt promote/demote lớp GPU giữa chừng).
+       Không animate chung với box-shadow (đỡ phải tính lại bóng đổ mỗi khung hình). */
+    will-change: width;
+    transition: width 0.3s ease-out;
+  }
+
+  .sidebar-panel:not(.expanded) {
+    box-shadow: none;
+  }
+
+  .sidebar-panel.expanded {
+    width: var(--sidebar-width);
+  }
+
+  /* Đã ghim: panel trở thành phần tử layout thật trong dòng chảy (đẩy nội dung),
+     khớp với ".sidebar.pinned" đã tự chiếm đủ chỗ ở trên. */
+  .sidebar-panel.pinned {
+    position: sticky;
+    box-shadow: none;
+  }
+
+  .sidebar-panel:not(.expanded) .sidebar-text {
+    display: none;
+  }
+
+  /* TUYỆT ĐỐI không dùng justify-content:center / margin:auto cho trạng thái thu gọn.
+     Lý do: lúc thả hover, class .expanded bị gỡ NGAY trong khi bề ngang còn đang co dần
+     240px -> 68px. Nếu canh giữa, icon sẽ bị canh giữa theo bề ngang TỨC THỜI (còn 240px)
+     nên vọt sang phải ~76px trong 1 khung hình rồi mới trượt ngược về -> "giật ra rồi thu lại".
+     Cách làm: canh TRÁI ở cả 2 trạng thái, chỉ đổi padding-left (số cố định, không phụ thuộc
+     bề ngang) sao cho nhìn vẫn cân giữa trong thanh 68px, và cho nó trượt cùng nhịp với width. */
+  .sidebar-brand-row,
+  .sidebar-footer,
+  .sidebar-link {
+    transition: padding-left 0.2s ease-out;
+  }
+
+  .sidebar-pin-btn {
+    transition: width 0.2s ease-out, margin-left 0.2s ease-out;
+  }
+
+  /* 18px = (68 - 32) / 2, canh giữa dấu hiệu logo 32px trong thanh 68px */
+  .sidebar-panel:not(.expanded) .sidebar-brand-row {
+    padding-left: 18px;
+    padding-right: 0;
+  }
+
+  /* 19px = (68 - 30) / 2, canh giữa nút ghim 30px */
+  .sidebar-panel:not(.expanded) .sidebar-pin-btn {
+    width: 30px;
+    margin-left: 19px;
+    margin-right: 0;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* CHỈ đổi theo chiều ngang (thu ngắn đường kẻ lại) - tuyệt đối không đụng
+     height / margin-top / padding dọc, nếu không menu sẽ nhảy khi mở rộng. */
+  .sidebar-panel:not(.expanded) .sidebar-section {
+    margin-left: 14px;
+    margin-right: 14px;
+    padding-left: 0;
+    padding-right: 0;
+    border-top-color: rgba(255, 255, 255, 0.12);
+  }
+
+  /* 22px: icon 18px nằm sau viền trái 3px -> tâm icon = 3 + 22 + 9 = 34 = giữa thanh 68px */
+  .sidebar-panel:not(.expanded) .sidebar-link {
+    padding-left: 22px;
+  }
+
+  /* 18px = (68 - 32) / 2, canh giữa ảnh đại diện 32px */
+  .sidebar-panel:not(.expanded) .sidebar-footer {
+    padding-left: 18px;
+    padding-right: 0;
+  }
+}
+
+.main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  /* Luôn thấy nút Đăng xuất khi cuộn trang dài */
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.page-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+
+.page-content {
+  padding: 24px;
+  flex: 1;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:hover {
+  background: #f3f4f6;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-danger {
+  background: var(--surface);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-danger:hover {
+  background: var(--danger-bg);
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.btn-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Card / Surface ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card-body {
+  padding: 20px;
+}
+
+.card-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.card-header h2 {
+  font-size: 15px;
+  margin: 0;
+}
+
+/* ---------- Forms ---------- */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* Dấu * đỏ đánh dấu ô bắt buộc nhập */
+.req {
+  color: var(--danger);
+  font-weight: 700;
+  margin-left: 2px;
+}
+
+.field input,
+.field select,
+.field textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+}
+
+.checkbox-grid label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* ---------- Searchable Select (combobox) ---------- */
+.searchable-select {
+  position: relative;
+}
+
+.searchable-select-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchable-select-input-wrap input {
+  width: 100%;
+  padding: 8px 30px 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.searchable-select-input-wrap input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+
+.searchable-select-clear {
+  position: absolute;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.searchable-select-clear:hover {
+  background: #f3f4f6;
+  color: var(--text);
+}
+
+.searchable-select-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 4px;
+}
+
+.searchable-select-option {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.searchable-select-option.highlight {
+  background: #f3f4f6;
+}
+
+.searchable-select-option.active {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.searchable-select-empty {
+  padding: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ---------- Truncated text (cắt ngắn + nút xem đầy đủ) ---------- */
+.truncated-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
+.truncated-text-clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.truncated-text-toggle {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.truncated-text-toggle:hover {
+  color: var(--primary);
+}
+
+/* ---------- Nhóm nút hành động trong bảng: luôn nằm ngang, không xuống dòng ---------- */
+.row-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* ---------- Table ---------- */
+.table-wrap {
+  overflow: auto; /* cả ngang lẫn dọc, để freeze header hoạt động */
+  max-height: calc(100vh - 210px);
+}
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+/* Freeze pane: tiêu đề bảng luôn hiện khi cuộn dọc */
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: #f2f3f5;
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+.data-table th.sortable-th {
+  cursor: pointer;
+  user-select: none;
+}
+
+.data-table th.sortable-th:hover {
+  color: var(--text);
+}
+
+.data-table th.sortable-th.sortable-th-active {
+  color: var(--primary);
+}
+
+.data-table th.sortable-th .sort-indicator {
+  display: inline-block;
+  width: 10px;
+}
+
+.data-table tbody tr {
+  cursor: pointer;
+}
+
+.data-table tbody tr:hover {
+  background: var(--row-hover-bg);
+}
+
+/* Bấm chọn 1 dòng: nền xanh rõ + vạch xanh đậm bên trái (thấy được trên cả màn hình kém). */
+.data-table tbody tr.row-selected,
+.data-table tbody tr.row-selected:hover {
+  background: var(--row-selected-bg);
+}
+
+.data-table tbody tr.row-selected td:first-child {
+  box-shadow: inset 4px 0 0 var(--primary);
+}
+
+.data-table td.wrap {
+  white-space: normal;
+  max-width: 240px;
+}
+
+/* Ô chọn "Lỗi chuẩn" trong bảng báo cáo: cố định bề rộng cho đều các dòng,
+   nội dung dài tự cắt bằng "…" (di chuột / title để xem đủ). */
+.loi-chuan-select {
+  width: 100px;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+/* Nút gợi ý lỗi chuẩn của AI, nằm dưới ô chọn; gợi ý đầu (khả năng cao nhất) tô đậm hơn */
+.goi-y-loi {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.goi-y-loi button {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.goi-y-loi:not(.chua-chac) button:first-of-type {
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.goi-y-loi button:hover {
+  background: var(--row-hover-bg);
+}
+
+/* ---------- Xem chi tiết (chỉ đọc) ---------- */
+.detail-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.detail-list dt {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.detail-list dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+@media (max-width: 560px) {
+  .detail-list {
+    grid-template-columns: 1fr;
+    gap: 2px 0;
+  }
+  .detail-list dt {
+    margin-top: 10px;
+  }
+}
+
+/* ---------- Thanh hành động theo dòng đang chọn ---------- */
+/* PC: nằm ngay dưới card-header, trên bảng */
+.selection-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+}
+
+.selection-bar.active {
+  background: var(--row-selected-bg);
+}
+
+.selection-bar-info {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Chỉ số phụ (năng suất) - luôn hiện đủ, không bị cắt */
+.selection-bar-extra {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  /* Mobile: chỉ hiện khi có dòng đang chọn, ghim đáy màn hình */
+  .selection-bar:not(.active) {
+    display: none;
+  }
+  .selection-bar.active {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    border-top: 1px solid var(--border);
+    border-bottom: none;
+    box-shadow: 0 -3px 14px rgba(0, 0, 0, 0.14);
+    padding: 10px 14px;
+  }
+  /* chừa chỗ cho thanh cố định, khỏi che dòng cuối / phân trang */
+  .has-selection-bar {
+    padding-bottom: 76px;
+  }
+}
+
+/* ---------- Freeze pane: đông cứng cột trái khi cuộn ngang ---------- */
+/* Mặc định: đông cứng cột đầu tiên (đa số bảng cột đầu là "Mã vật tư").
+   Bỏ qua các bảng .freeze-2 / .freeze-3 vì chúng có quy tắc riêng bên dưới. */
+.data-table:not(.freeze-2):not(.freeze-3) thead th:first-child,
+.data-table:not(.freeze-2):not(.freeze-3) tbody td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: 1px 0 0 var(--border);
+}
+
+.data-table:not(.freeze-2):not(.freeze-3) thead th:first-child {
+  z-index: 4; /* trên cả header dính (z-index 2) lẫn ô body dính */
+  background: #f2f3f5;
+}
+
+.data-table:not(.freeze-2):not(.freeze-3) tbody tr:hover td:first-child {
+  background: var(--row-hover-bg);
+}
+
+.data-table:not(.freeze-2):not(.freeze-3) tbody tr.row-selected td:first-child,
+.data-table:not(.freeze-2):not(.freeze-3) tbody tr.row-selected:hover td:first-child {
+  background: var(--row-selected-bg);
+}
+
+/* Bảng nhiều cột định danh ở đầu (ID, Ngày, Mã vật tư): đông cứng cả 3 cột đầu.
+   Cần khoá bề rộng 3 cột đó để giá trị "left" khớp chính xác. */
+.data-table.freeze-3 tr > *:nth-child(1),
+.data-table.freeze-3 tr > *:nth-child(2),
+.data-table.freeze-3 tr > *:nth-child(3) {
+  position: sticky;
+  z-index: 1;
+  background: var(--surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.data-table.freeze-3 thead tr > *:nth-child(1),
+.data-table.freeze-3 thead tr > *:nth-child(2),
+.data-table.freeze-3 thead tr > *:nth-child(3) {
+  z-index: 4;
+  background: #f2f3f5;
+}
+.data-table.freeze-3 tr > *:nth-child(1) { left: 0; width: 56px; min-width: 56px; max-width: 56px; }
+.data-table.freeze-3 tr > *:nth-child(2) { left: 56px; width: 104px; min-width: 104px; max-width: 104px; }
+.data-table.freeze-3 tr > *:nth-child(3) {
+  left: 160px;
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+  box-shadow: 1px 0 0 var(--border);
+}
+.data-table.freeze-3 tbody tr:hover > *:nth-child(1),
+.data-table.freeze-3 tbody tr:hover > *:nth-child(2),
+.data-table.freeze-3 tbody tr:hover > *:nth-child(3) {
+  background: var(--row-hover-bg);
+}
+.data-table.freeze-3 tbody tr.row-selected > *:nth-child(1),
+.data-table.freeze-3 tbody tr.row-selected > *:nth-child(2),
+.data-table.freeze-3 tbody tr.row-selected > *:nth-child(3) {
+  background: var(--row-selected-bg);
+}
+.data-table.freeze-3 tbody tr.row-selected > *:nth-child(1) {
+  box-shadow: inset 4px 0 0 var(--primary);
+}
+
+/* Bảng có "Nhân sự" rồi tới "Mã vật tư": đông cứng 2 cột đầu */
+.data-table.freeze-2 tr > *:nth-child(1),
+.data-table.freeze-2 tr > *:nth-child(2) {
+  position: sticky;
+  z-index: 1;
+  background: var(--surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.data-table.freeze-2 thead tr > *:nth-child(1),
+.data-table.freeze-2 thead tr > *:nth-child(2) {
+  z-index: 4;
+  background: #f2f3f5;
+}
+.data-table.freeze-2 tr > *:nth-child(1) { left: 0; width: 116px; min-width: 116px; max-width: 116px; }
+.data-table.freeze-2 tr > *:nth-child(2) {
+  left: 116px;
+  width: 100px;
+  min-width: 100px;
+  max-width: 100px;
+  box-shadow: 1px 0 0 var(--border);
+}
+.data-table.freeze-2 tbody tr:hover > *:nth-child(1),
+.data-table.freeze-2 tbody tr:hover > *:nth-child(2) {
+  background: var(--row-hover-bg);
+}
+.data-table.freeze-2 tbody tr.row-selected > *:nth-child(1),
+.data-table.freeze-2 tbody tr.row-selected > *:nth-child(2) {
+  background: var(--row-selected-bg);
+}
+.data-table.freeze-2 tbody tr.row-selected > *:nth-child(1) {
+  box-shadow: inset 4px 0 0 var(--primary);
+}
+
+/* Màn hình hẹp (điện thoại / tablet dọc): cột đông cứng chiếm gần hết bề ngang,
+   phần cuộn còn lại quá ít. */
+@media (max-width: 700px) {
+  /* freeze-3 (Danh sách báo cáo): bỏ ghim ngang cột ID + Ngày, chỉ giữ "Mã vật tư" ghim */
+  .data-table.freeze-3 tr > *:nth-child(1),
+  .data-table.freeze-3 tr > *:nth-child(2) {
+    left: auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    box-shadow: none;
+  }
+  .data-table.freeze-3 tr > *:nth-child(3) {
+    left: 0;
+    width: auto;
+    min-width: 76px;
+    max-width: 104px;
+  }
+
+  /* freeze-2 (Dashboard nhân sự - chi tiết): GIỮ ghim cả 2 cột (Nhân sự + Mã vật tư),
+     nhưng thu hẹp mạnh để vẫn còn chỗ nhìn các cột phía sau khi cuộn ngang */
+  .data-table.freeze-2 tr > *:nth-child(1) {
+    left: 0;
+    width: 82px;
+    min-width: 82px;
+    max-width: 82px;
+  }
+  .data-table.freeze-2 tr > *:nth-child(2) {
+    left: 82px;
+    width: 82px;
+    min-width: 82px;
+    max-width: 82px;
+  }
+}
+
+/* ---------- Badge ---------- */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-admin {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.badge-nhanvien {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.badge-thukho {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.badge-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.badge-success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.badge-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.badge-muted {
+  background: #f3f4f6;
+  color: var(--text-muted);
+}
+
+/* ---------- Alerts ---------- */
+.alert {
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  margin-bottom: 14px;
+}
+
+.alert-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid #fecaca;
+}
+
+.alert-success {
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid #bbf7d0;
+}
+
+.alert-warning {
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.alert-warning strong {
+  color: #7c2d12;
+}
+
+/* ---------- Misc ---------- */
+.filter-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+
+.filter-bar .field {
+  min-width: 140px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.stat-card .stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stat-card .stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.empty-state {
+  padding: 40px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.spinner-text {
+  padding: 20px;
+  color: var(--text-muted);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+}
+
+.login-card {
+  width: 360px;
+  padding: 32px;
+}
+
+.login-card h1 {
+  font-size: 20px;
+  margin: 0 0 4px;
+}
+
+.login-card p {
+  color: var(--text-muted);
+  margin: 0 0 20px;
+  font-size: 13.5px;
+}
+
+.chart-wrap {
+  width: 100%;
+  height: 320px;
+  margin-top: 12px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 18, 25, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-box.modal-lg {
+  max-width: 760px;
+}
+
+/* ---------- Hamburger (di động) ---------- */
+.hamburger-btn {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+  padding: 0;
+  align-items: center;
+}
+
+.hamburger-btn span {
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: var(--text);
+  border-radius: 2px;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+/* ---------- Responsive: tablet / điện thoại ---------- */
+@media (max-width: 900px) {
+  .hamburger-btn {
+    display: inline-flex;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 260px;
+    max-width: 82vw;
+    z-index: 60;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 18, 25, 0.5);
+    z-index: 55;
+  }
+
+  .topbar {
+    padding: 0 14px;
+    justify-content: space-between;
+  }
+
+  .page-content {
+    padding: 14px;
+  }
+
+  .card-header {
+    padding: 14px;
+  }
+
+  .card-body {
+    padding: 14px;
+  }
+
+  .table-wrap {
+    max-height: calc(100vh - 150px);
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .chart-wrap {
+    height: 260px;
+  }
+
+  .modal-box {
+    max-width: 100%;
+  }
+
+  .btn-group {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 520px) {
+  body {
+    font-size: 13.5px;
+  }
+
+  .page-title {
+    font-size: 16px;
+  }
+
+  .stat-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stat-card {
+    padding: 12px;
+  }
+
+  .stat-card .stat-value {
+    font-size: 20px;
+  }
+
+  .filter-bar {
+    gap: 8px;
+  }
+
+  .filter-bar .field {
+    min-width: 130px;
+    flex: 1 1 130px;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  .login-wrap {
+    padding: 20px;
+  }
+
+  .login-card {
+    width: 100%;
+    max-width: 360px;
+    padding: 24px 20px;
+  }
+
+  .chart-wrap {
+    height: 220px;
+  }
+
+  .btn-group {
+    width: 100%;
+  }
+
+  .card-header .btn-group {
+    width: auto;
+  }
+}
+
+/* ---------- Tiện ích: đẩy từ inline style của JSX cho HTML sạch ---------- */
+.mt-8 { margin-top: 8px; }
+.mt-10 { margin-top: 10px; }
+.mt-12 { margin-top: 12px; }
+.mt-14 { margin-top: 14px; }
+.mt-16 { margin-top: 16px; }
+.mt-18 { margin-top: 18px; }
+.mt-20 { margin-top: 20px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-14 { margin-bottom: 14px; }
+.mb-16 { margin-bottom: 16px; }
+
+.text-blue { color: #2a78d6; }
+.text-warning { color: var(--warning); }
+.text-success { color: var(--success); }
+.text-danger { color: var(--danger); }
+.text-muted { color: var(--text-muted); }
+.fw-600 { font-weight: 600; }
+.nowrap { white-space: nowrap; }
+.pre-wrap { white-space: pre-wrap; }
+.w-full { width: 100%; }
+
+/* form 1 cột (thay style={{ gridTemplateColumns: '1fr' }}) */
+.form-grid.form-grid-1 { grid-template-columns: 1fr; }
+
+/* ô lọc rộng hơn cho combobox (thay style={{ minWidth: 200 }}) */
+.filter-bar .field.field-md { min-width: 200px; }
+
+/* card thứ 2+ trên cùng trang: tự cách đều, khỏi style={{ marginTop: 20 }} */
+.card + .card { margin-top: 20px; }
+
+/* checkbox + nhãn nằm ngang (form loại lỗi...) */
+.check-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.check-inline input { width: auto; }
+
+/* ---------- Báo công theo lô: ô chỉ số + chú thích màu ---------- */
+.hours-cards {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.hours-card {
+  flex: 1 1 120px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.hours-card .hours-value {
+  font-size: 20px;
+  font-weight: 700;
+}
+.hours-card .hours-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.legend-dot.is-thuong { background: #2a78d6; }
+.legend-dot.is-dacbiet { background: var(--warning); }
+
+.data-table tfoot tr {
+  font-weight: 700;
+  border-top: 2px solid var(--border);
+}
+
+/* ---------- Thanh tiến độ (dashboard theo lô) ---------- */
+.progress-cell { min-width: 240px; }
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.progress-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: #e1e0d9;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.2s;
+  width: var(--fill, 0%);
+  background: var(--bar, var(--primary));
+}
+.progress-pct {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--bar, var(--text-muted));
+}
+.progress-nums {
+  font-size: 12px;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+.progress-breakdown {
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+/* chú thích phụ nhỏ, nhẹ cạnh tiêu đề h2 (thay style={{ fontWeight: 400, marginLeft: 8 }}) */
+.h2-note {
+  font-weight: 400;
+  margin-left: 8px;
+}
+
+/* thêm vài helper nhỏ cho đợt dọn inline style */
+.m-0 { margin: 0; }
+.mb-8 { margin-bottom: 8px; }
+.self-end { align-self: end; }
+.hint-xs { font-size: 11px; line-height: 1.5; }
+.card-narrow { max-width: 420px; }
+
+/* cặp select giờ:phút trong form báo cáo */
+.time-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

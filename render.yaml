@@ -1,0 +1,27 @@
+# Cấu hình deploy backend + database lên Render. Không ghi mật khẩu ở đây, Render tự tạo và tự nối.
+# Không đặt rootDir: BE, vì backend cần đọc AI/mo_hinh.json nằm ngoài thư mục BE.
+databases:
+  - name: doan-db # gói miễn phí hết hạn 30 ngày sau khi tạo
+    databaseName: doan
+    region: singapore
+    plan: free
+
+services:
+  - type: web
+    name: doan-api
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci --prefix BE
+    startCommand: npm start --prefix BE
+    envVars:
+      - key: DATABASE_URL # Render tự điền từ database ở trên
+        fromDatabase:
+          name: doan-db
+          property: connectionString
+      - key: CORS_ORIGIN # địa chỉ giao diện trên Vercel, không có dấu / ở cuối
+        sync: false
+      - key: JWT_SECRET # Render tự sinh chuỗi ngẫu nhiên
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 8h
