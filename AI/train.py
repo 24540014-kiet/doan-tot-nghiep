@@ -1,4 +1,5 @@
-# Dạy máy gợi ý LỖI CHUẨN từ mã vật tư + câu lỗi gõ tay, so sánh 3 thuật toán rồi xuất mô hình ra JSON.
+# Dạy máy gợi ý LỖI CHUẨN từ câu lỗi gõ tay, so sánh 3 thuật toán rồi xuất mô hình ra JSON.
+# Máy chỉ học câu gõ. Mã vật tư không đưa vào bài học, chỉ dùng để lọc ra các lỗi của vật tư đó.
 # Chạy: python AI/train.py
 # Muốn học thêm báo cáo đã gán trên web thì chạy python AI/lay_bao_cao.py trước.
 import csv
@@ -13,6 +14,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 from sklearn.model_selection import GroupKFold, KFold
+from sklearn.multiclass import OneVsRestClassifier
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import make_pipeline
@@ -55,8 +57,6 @@ print(f"Dữ liệu gốc {so_mau_goc} mẫu + {len(dong) - so_mau_goc} báo cá
 ma = np.array([d["ma_vat_tu"] for d in dong])
 cau = np.array([d["loi_go"] for d in dong])
 nhan = np.array([d["loi_chuan"] for d in dong])
-# Mã vật tư được ghép vào đầu câu như một từ: "va01097 nứt mẻ"
-dau_vao = np.array([f"{m.lower()} {c}" for m, c in zip(ma, cau)])
 
 # Lỗi hợp lệ của từng vật tư (trên web là bảng LoaiLoi)
 loi_hop_le = defaultdict(set)
@@ -66,19 +66,27 @@ for m, n in zip(ma, nhan):
 
 # ================= 2. Huấn luyện và gợi ý =================
 def huan_luyen(tao_thuat_toan, chi_so):
-    """TF-IDF (từ đơn + cặp từ) rồi tới thuật toán. Bỏ các lỗi có quá ít mẫu."""
+    """TF-IDF (từ đơn + cặp từ) rồi tới thuật toán. Bỏ các lỗi có quá ít mẫu.
+    OneVsRest: mỗi lỗi một câu hỏi có/không riêng ("có phải Ba via không?")."""
     dem = Counter(nhan[chi_so])
     du_mau = [i for i in chi_so if dem[nhan[i]] >= IT_MAU]
     mo_hinh = make_pipeline(
-        TfidfVectorizer(token_pattern=r"\w+", ngram_range=(1, 2)), tao_thuat_toan()
+        TfidfVectorizer(token_pattern=r"\w+", ngram_range=(1, 2)), OneVsRestClassifier(tao_thuat_toan())
     )
-    return mo_hinh.fit(dau_vao[du_mau], nhan[du_mau])
+    return mo_hinh.fit(cau[du_mau], nhan[du_mau])
+
+
+def tinh_xac_suat(mo_hinh, cac_cau):
+    """Xác suất "có" của từng lỗi. Không chia lại cho đủ 100%, nên câu lạ thì mọi lỗi đều thấp."""
+    tfidf, bo_phan_loai = mo_hinh[0], mo_hinh[-1]
+    x = tfidf.transform(cac_cau)
+    return np.column_stack([m.predict_proba(x)[:, 1] for m in bo_phan_loai.estimators_])
 
 
 def goi_y(mo_hinh, chi_so):
     """Xếp hạng các lỗi hợp lệ của vật tư, lỗi khả năng cao nhất đứng đầu."""
     ket_qua = []
-    for i, xac_suat in zip(chi_so, mo_hinh.predict_proba(dau_vao[chi_so])):
+    for i, xac_suat in zip(chi_so, tinh_xac_suat(mo_hinh, cau[chi_so])):
         diem = dict(zip(mo_hinh.classes_, xac_suat))
         cac_tu = set(cau[i].split())
 
@@ -136,12 +144,12 @@ def in_bang(tieu_de, bang):
 print(f"{len(dong)} mẫu, {len(loi_hop_le)} vật tư, {len(set(nhan))} lỗi chuẩn")
 print(f"Chấm trên {can_chon.sum()} mẫu của {len(set(ma[can_chon]))} vật tư có từ 2 lỗi trở lên")
 
-ngau_nhien = list(KFold(5, shuffle=True, random_state=42).split(dau_vao))
-cau_moi = list(GroupKFold(5, shuffle=True, random_state=42).split(dau_vao, groups=dau_vao))
+ngau_nhien = list(KFold(5, shuffle=True, random_state=42).split(cau))
+cau_moi = list(GroupKFold(5, shuffle=True, random_state=42).split(cau, groups=cau))
 diem_ngau_nhien, _ = cham_diem(ngau_nhien)
 diem_cau_moi, doan_cau_moi = cham_diem(cau_moi)
 in_bang("A. Chia ngẫu nhiên (câu thi có thể trùng câu đã học, giống dùng thực tế)", diem_ngau_nhien)
-in_bang("B. Câu mới (cùng mã + cùng câu thì không bao giờ nằm ở cả hai bên, khó hơn)", diem_cau_moi)
+in_bang("B. Câu mới (câu thi chưa từng xuất hiện lúc học, ở bất kỳ vật tư nào, khó hơn)", diem_cau_moi)
 
 
 # ================= 4. Học lại trên toàn bộ dữ liệu rồi xuất JSON =================
@@ -160,12 +168,15 @@ for so, dung, sai in sorted(cap_nham, reverse=True)[:8]:
 
 mo_hinh = huan_luyen(THUAT_TOAN[tot_nhat], np.arange(len(dong)))
 tfidf, bo_phan_loai = mo_hinh[0], mo_hinh[-1]
-if tot_nhat == "Naive Bayes":
-    trong_so, he_so_tu_do = bo_phan_loai.feature_log_prob_, bo_phan_loai.class_log_prior_
+cac_may = bo_phan_loai.estimators_  # mỗi lỗi một máy có/không
+if tot_nhat == "Naive Bayes":  # điểm = điểm "có" trừ điểm "không"
+    trong_so = np.array([m.feature_log_prob_[1] - m.feature_log_prob_[0] for m in cac_may])
+    he_so_tu_do = np.array([m.class_log_prior_[1] - m.class_log_prior_[0] for m in cac_may])
 else:
-    trong_so, he_so_tu_do = bo_phan_loai.coef_, bo_phan_loai.intercept_
+    trong_so = np.vstack([m.coef_[0] for m in cac_may])
+    he_so_tu_do = np.array([m.intercept_[0] for m in cac_may])
 
-# Cả hai thuật toán đều tính: điểm mỗi lỗi = tổng (TF-IDF x trọng số) + hệ số tự do, rồi softmax ra xác suất
+# Cả hai thuật toán đều tính: điểm mỗi lỗi = tổng (TF-IDF x trọng số) + hệ số tự do, rồi sigmoid ra xác suất
 noi_dung = {
     "thuat_toan": tot_nhat,
     "so_mau": len(dong),

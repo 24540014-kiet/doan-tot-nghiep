@@ -185,6 +185,17 @@ async function findLoaiLoiMaVatTu(loaiLoiId) {
   return result.rows[0];
 }
 
+// Các câu đã gán lỗi chuẩn của nhiều vật tư (cho phần AI gợi ý xem lại báo cáo cũ). Câu trùng chỉ lấy 1 lần.
+async function findCauDaGanByVatTu(dsMaVatTu) {
+  const result = await pool.query(
+    `SELECT DISTINCT l.ma_vat_tu, bc.loi_chuan_id, bc.loi_nguoi_dung
+     FROM BaoCao bc JOIN Lo l ON l.id = bc.lo_id
+     WHERE l.ma_vat_tu = ANY($1::text[]) AND bc.loi_chuan_id IS NOT NULL AND bc.loi_nguoi_dung IS NOT NULL`,
+    [dsMaVatTu]
+  );
+  return result.rows;
+}
+
 async function updateLoiChuan(id, loi_chuan_id) {
   const result = await pool.query('UPDATE BaoCao SET loi_chuan_id = $1 WHERE id = $2 RETURNING id', [
     loi_chuan_id,
@@ -322,6 +333,7 @@ module.exports = {
   findNhanSuByIds,
   findMaVatTuOfBaoCao,
   findLoaiLoiMaVatTu,
+  findCauDaGanByVatTu,
   updateLoiChuan,
   withTransaction,
   lockLoSoLuong,

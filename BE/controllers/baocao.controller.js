@@ -156,13 +156,14 @@ async function themGoiYLoi(rows) {
   const chuaGan = rows.filter((r) => !r.loi_chuan_id && r.loi_nguoi_dung);
   if (chuaGan.length === 0) return;
 
-  const dsLoi = await loailoiDao.findGanNhanByVatTu([...new Set(chuaGan.map((r) => r.ma_vat_tu))]);
+  const dsMaVatTu = [...new Set(chuaGan.map((r) => r.ma_vat_tu))];
+  const [dsLoi, cauDaGan] = await Promise.all([
+    loailoiDao.findGanNhanByVatTu(dsMaVatTu),
+    baocaoDao.findCauDaGanByVatTu(dsMaVatTu),
+  ]);
   for (const r of chuaGan) {
-    r.goi_y_loi = goiYLoi(
-      r.ma_vat_tu,
-      r.loi_nguoi_dung,
-      dsLoi.filter((l) => l.ma_vat_tu === r.ma_vat_tu)
-    );
+    const cungVatTu = (x) => x.ma_vat_tu === r.ma_vat_tu;
+    r.goi_y_loi = goiYLoi(r.loi_nguoi_dung, dsLoi.filter(cungVatTu), cauDaGan.filter(cungVatTu));
   }
 }
 
